@@ -310,12 +310,6 @@ class Parser(object):
         # type: () -> str
         return self.tokens[self.i].text
 
-    def next(self):
-        # type: () -> Token
-        token = self.tokens[self.i]
-        self.i += 1
-        return token
-
     def fail(self):
         # type: () -> NoReturn
         raise ParseError(self.comment)
