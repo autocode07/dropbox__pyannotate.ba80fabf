@@ -217,43 +217,47 @@ class Parser(object):
 
     def parse(self):
         # type: () -> Tuple[List[Argument], AbstractType]
+        """Parse a type comment of form '(arg1, ..., argN) -> ret'."""
+        # Parse opening parenthesis
         self.expect('(')
-        arg_types = []  # type: List[Argument]
-        stars_seen = set()  # type: Set[str]
+    
+        # Parse arguments
+        args = []  # type: List[Argument]
+    
         while self.lookup() != ')':
+            # Check for *args or **kwargs
             if self.lookup() == '*':
                 self.expect('*')
                 if self.lookup() == '*':
-                    if '**' in stars_seen:
-                        self.fail()
+                    # **kwargs case
                     self.expect('*')
-                    star_star = True
+                    arg_type = self.parse_type()
+                    args.append(Argument(arg_type, ARG_STARSTAR))
                 else:
-                    if stars_seen:
-                        self.fail()
-                    star_star = False
-                arg_type = self.parse_type()
-                if star_star:
-                    arg_types.append(Argument(arg_type, ARG_STARSTAR))
-                    stars_seen.add('**')
-                else:
-                    arg_types.append(Argument(arg_type, ARG_STAR))
-                    stars_seen.add('*')
+                    # *args case
+                    arg_type = self.parse_type()
+                    args.append(Argument(arg_type, ARG_STAR))
             else:
-                if stars_seen:
-                    self.fail()
+                # Regular positional argument
                 arg_type = self.parse_type()
-                arg_types.append(Argument(arg_type, ARG_POS))
+                args.append(Argument(arg_type, ARG_POS))
+        
+            # Handle comma separator
             if self.lookup() == ',':
                 self.expect(',')
-            elif self.lookup() == ')':
-                break
+            elif self.lookup() != ')':
+                self.fail()
+    
+        # Parse closing parenthesis
         self.expect(')')
+    
+        # Parse arrow
         self.expect('->')
-        ret_type = self.parse_type()
-        if not isinstance(self.next(), End):
-            self.fail()
-        return arg_types, ret_type
+    
+        # Parse return type
+        return_type = self.parse_type()
+    
+        return args, return_type
 
     def parse_type_list(self):
         # type: () -> List[AbstractType]
