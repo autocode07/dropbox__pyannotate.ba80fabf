@@ -89,9 +89,8 @@ class DictType(object):
     """
 
     def __init__(self, key_type, val_type):
-        # type: (TentativeType, TentativeType) -> None
-        self.key_type = key_type
-        self.val_type = val_type
+        """TODO: Implement this function"""
+        pass
 
     def __repr__(self):
         # type: () -> str

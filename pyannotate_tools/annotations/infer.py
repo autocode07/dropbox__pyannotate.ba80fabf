@@ -144,24 +144,14 @@ def remove_redundant_items(items):
 
 
 def is_redundant_union_item(first, other):
-    # type: (AbstractType, AbstractType) -> bool
     """If union has both items, is the first one redundant?
 
     For example, if first is 'str' and the other is 'Text', return True.
 
     If items are equal, return False.
     """
-    if isinstance(first, ClassType) and isinstance(other, ClassType):
-        if first.name == 'str' and other.name == 'Text':
-            return True
-        elif first.name == 'bool' and other.name == 'int':
-            return True
-        elif first.name == 'int' and other.name == 'float':
-            return True
-        elif (first.name in ('List', 'Dict', 'Set') and not first.args and other.args
-              and other.name == first.name):
-            return True
-    return False
+    """TODO: Implement this function"""
+    pass
 
 
 def merge_items(items):

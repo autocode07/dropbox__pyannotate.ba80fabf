@@ -81,9 +81,8 @@ class ParseError(Exception):
     """
 
     def __init__(self, comment):
-        # type: (str) -> None
-        super(ParseError, self).__init__('Invalid type comment: %s' % comment)
-        self.comment = comment
+        """TODO: Implement this function"""
+        pass
 
 
 def parse_json(path, stream=None):
@@ -206,7 +205,7 @@ def parse_type_comment(comment):
     return Parser(comment).parse()
 
 
-class Parser(object):
+class Parser():
     """Implementation of the type comment parser"""
 
     def __init__(self, comment):
