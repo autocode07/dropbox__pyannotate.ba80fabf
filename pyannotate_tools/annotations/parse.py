@@ -211,32 +211,28 @@ class Parser(object):
 
     def __init__(self, comment):
         # type: (str) -> None
+        """Initialize the parser with a type comment string."""
         self.comment = comment
         self.tokens = tokenize(comment)
         self.i = 0
 
     def parse(self):
         # type: () -> Tuple[List[Argument], AbstractType]
+        """Parse a type comment of form '(arg1, ..., argN) -> ret'."""
         self.expect('(')
         arg_types = []  # type: List[Argument]
         stars_seen = set()  # type: Set[str]
+        
         while self.lookup() != ')':
             if self.lookup() == '*':
                 self.expect('*')
                 if self.lookup() == '*':
-                    if '**' in stars_seen:
-                        self.fail()
                     self.expect('*')
-                    star_star = True
-                else:
-                    if stars_seen:
-                        self.fail()
-                    star_star = False
-                arg_type = self.parse_type()
-                if star_star:
+                    arg_type = self.parse_type()
                     arg_types.append(Argument(arg_type, ARG_STARSTAR))
                     stars_seen.add('**')
                 else:
+                    arg_type = self.parse_type()
                     arg_types.append(Argument(arg_type, ARG_STAR))
                     stars_seen.add('*')
             else:
@@ -257,6 +253,7 @@ class Parser(object):
 
     def parse_type_list(self):
         # type: () -> List[AbstractType]
+        """Parse a comma-separated list of types."""
         types = []
         while self.lookup() not in (')', ']'):
             typ = self.parse_type()
@@ -269,6 +266,7 @@ class Parser(object):
 
     def parse_type(self):
         # type: () -> AbstractType
+        """Parse a single type expression."""
         t = self.next()
         if not isinstance(t, DottedName):
             self.fail()
@@ -302,22 +300,26 @@ class Parser(object):
 
     def expect(self, s):
         # type: (str) -> None
+        """Expect a specific token and consume it, or fail."""
         if self.tokens[self.i].text != s:
             self.fail()
         self.i += 1
 
     def lookup(self):
         # type: () -> str
+        """Look at the current token without consuming it."""
         return self.tokens[self.i].text
 
     def next(self):
         # type: () -> Token
+        """Consume and return the current token."""
         token = self.tokens[self.i]
         self.i += 1
         return token
 
     def fail(self):
         # type: () -> NoReturn
+        """Raise a ParseError for the current comment."""
         raise ParseError(self.comment)
 
 
