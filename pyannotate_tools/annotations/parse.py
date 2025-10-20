@@ -209,11 +209,60 @@ def parse_type_comment(comment):
 class Parser(object):
     """Implementation of the type comment parser"""
 
+    def parse_type(self):
+        # type: () -> AbstractType
+        t = self.next()
+        if not isinstance(t, DottedName):
+            self.fail()
+        if t.text == 'Any':
+            return AnyType()
+        elif t.text == 'Tuple':
+            self.expect('[')
+            args = self.parse_type_list()
+            self.expect(']')
+            return TupleType(args)
+        elif t.text == 'Union':
+            self.expect('[')
+            items = self.parse_type_list()
+            self.expect(']')
+            if len(items) == 1:
+                return items[0]
+            elif len(items) == 0:
+                self.fail()
+            else:
+                return UnionType(items)
+        else:
+            if self.lookup() == '[':
+                self.expect('[')
+                args = self.parse_type_list()
+                self.expect(']')
+                if t.text == 'Optional' and len(args) == 1:
+                    return UnionType([args[0], ClassType('None')])
+                return ClassType(t.text, args)
+            else:
+                return ClassType(t.text)
+
+    def parse_type_list(self):
+        # type: () -> List[AbstractType]
+        types = []
+        while self.lookup() not in (')', ']'):
+            typ = self.parse_type()
+            types.append(typ)
+            if self.lookup() == ',':
+                self.expect(',')
+            elif self.lookup() not in (')', ']'):
+                self.fail()
+        return types
+
     def __init__(self, comment):
         # type: (str) -> None
         self.comment = comment
         self.tokens = tokenize(comment)
         self.i = 0
+
+    def lookup(self):
+        # type: () -> str
+        return self.tokens[self.i].text
 
     def parse(self):
         # type: () -> Tuple[List[Argument], AbstractType]
@@ -255,70 +304,21 @@ class Parser(object):
             self.fail()
         return arg_types, ret_type
 
-    def parse_type_list(self):
-        # type: () -> List[AbstractType]
-        types = []
-        while self.lookup() not in (')', ']'):
-            typ = self.parse_type()
-            types.append(typ)
-            if self.lookup() == ',':
-                self.expect(',')
-            elif self.lookup() not in (')', ']'):
-                self.fail()
-        return types
-
-    def parse_type(self):
-        # type: () -> AbstractType
-        t = self.next()
-        if not isinstance(t, DottedName):
-            self.fail()
-        if t.text == 'Any':
-            return AnyType()
-        elif t.text == 'Tuple':
-            self.expect('[')
-            args = self.parse_type_list()
-            self.expect(']')
-            return TupleType(args)
-        elif t.text == 'Union':
-            self.expect('[')
-            items = self.parse_type_list()
-            self.expect(']')
-            if len(items) == 1:
-                return items[0]
-            elif len(items) == 0:
-                self.fail()
-            else:
-                return UnionType(items)
-        else:
-            if self.lookup() == '[':
-                self.expect('[')
-                args = self.parse_type_list()
-                self.expect(']')
-                if t.text == 'Optional' and len(args) == 1:
-                    return UnionType([args[0], ClassType('None')])
-                return ClassType(t.text, args)
-            else:
-                return ClassType(t.text)
-
     def expect(self, s):
         # type: (str) -> None
         if self.tokens[self.i].text != s:
             self.fail()
         self.i += 1
 
-    def lookup(self):
-        # type: () -> str
-        return self.tokens[self.i].text
+    def fail(self):
+        # type: () -> NoReturn
+        raise ParseError(self.comment)
 
     def next(self):
         # type: () -> Token
         token = self.tokens[self.i]
         self.i += 1
         return token
-
-    def fail(self):
-        # type: () -> NoReturn
-        raise ParseError(self.comment)
 
 
 def encode(s):
